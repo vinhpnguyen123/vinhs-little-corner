@@ -10,3 +10,5 @@ test('keeps the private package and Node runtime aligned with the lockfile', () 
   expect(locked.dependencies).toEqual(pkg.dependencies);
   expect(locked.devDependencies).toEqual(pkg.devDependencies);
 });
+
+export const temporaryTypeProbe: number = 'wrong';
