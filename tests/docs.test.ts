@@ -60,11 +60,36 @@ test.each(['2026-12-29', '20261229', 'Node 24.13.0', 'Node 24.100.101', 'version
 });
 
 // Assert on booleans so a failure names the file without echoing its contents.
-test.each(names)('%s exists, is nonempty and holds no contact details', (name) => {
-  const text = read(name);
-  expect(text.trim() !== '', `docs/${name}.md is empty`).toBe(true);
-  expect(hasEmail(text), `docs/${name}.md holds an email address`).toBe(false);
-  expect(hasPhone(text), `docs/${name}.md holds a phone number`).toBe(false);
+const files = [...names, 'QA_AND_ACCESSIBILITY', 'ANIMATION_SPEC', 'IMPLEMENTATION_PLAN']
+  .map((name) => `docs/${name}.md`)
+  .concat('TASKS.md');
+test.each(files)('%s exists, is nonempty and holds no contact details', (file) => {
+  const text = readFileSync(file, 'utf8');
+  expect(text.trim() !== '', `${file} is empty`).toBe(true);
+  expect(hasEmail(text), `${file} holds an email address`).toBe(false);
+  expect(hasPhone(text), `${file} holds a phone number`).toBe(false);
+});
+
+test('every journey has its milestone, steps, checks, evidence and failure cases', () => {
+  const sections = read('QA_AND_ACCESSIBILITY').split(/^## /m).filter((section) => section.startsWith('Journey: '));
+  const journeys = sections.map((section) => section.slice('Journey: '.length, section.indexOf('\n'))).join();
+  expect(journeys === 'Recruiter,Privacy,Reader,Dialog,Readiness,Recovery,Art and facts,Release', 'docs/QA_AND_ACCESSIBILITY.md journeys are wrong').toBe(true);
+  const labels = ['Milestone', 'Steps', 'Automated (Planned)', 'Manual (Planned)', 'Evidence', 'Failure cases'];
+  const complete = sections.every((section) => labels.every((label) => section.includes(`- **${label}:**`)));
+  expect(complete, 'docs/QA_AND_ACCESSIBILITY.md has a journey with a missing field').toBe(true);
+});
+
+test.each([
+  ['IMPLEMENTATION_PLAN', 'Milestone', 'M1,M2,M3,M4,M5,M6'],
+  ['ANIMATION_SPEC', 'Task', 'Critical fonts,Decoded hero image,Initial Nori art,Hydration'],
+  ['ANIMATION_SPEC', 'Deadline', 'Second 4,Second 5,Second 6'],
+])('%s has the expected %s rows', (name, header, expected) => {
+  expect(rowKeys(read(name), header).join() === expected, `docs/${name}.md ${header} rows are wrong`).toBe(true);
+});
+
+test('each readiness task times out at 4 seconds', () => {
+  const timed = read('ANIMATION_SPEC').match(/\| 4 seconds after entry \|$/gm)?.length === 4;
+  expect(timed, 'docs/ANIMATION_SPEC.md task timeouts are wrong').toBe(true);
 });
 
 test.each(['CONTENT_MODEL', 'MASCOT_SPEC'])('%s lists the five beats in order', (name) => {
